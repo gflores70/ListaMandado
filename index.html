@@ -8,403 +8,517 @@
   <meta name="apple-mobile-web-app-title" content="Mi Super" />
   <meta name="theme-color" content="#1a1a2e" />
   <title>Mi Super – Lista de Compras</title>
-  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231a1a2e'/><text y='.9em' x='50' text-anchor='middle' font-size='65'>🛒</text></svg>" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700;1,9..40,400&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body, #root { height: 100%; }
-    body { font-family: 'DM Sans', sans-serif; background: #f5f3ee; -webkit-tap-highlight-color: transparent; }
-    input, button, select { font-family: 'DM Sans', sans-serif; }
-    input:focus, select:focus { outline: none; }
-    @keyframes slideIn { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }
-    @keyframes checkPop { 0%{transform:scale(1)} 50%{transform:scale(1.3)} 100%{transform:scale(1)} }
-    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
-    @keyframes scaleIn { from{opacity:0;transform:scale(0.95)} to{opacity:1;transform:scale(1)} }
-    .item-row { animation: slideIn 0.3s ease; }
-    .check-anim { animation: checkPop 0.3s ease; }
-    .list-card { animation: scaleIn 0.25s ease; transition: transform 0.2s, box-shadow 0.2s; }
-    .item-name { cursor: pointer; border-radius: 6px; padding: 2px 4px; margin: -2px -4px; transition: background 0.15s; }
-    .item-name:active { background: rgba(0,0,0,0.06); }
-    ::-webkit-scrollbar { width: 4px; }
-    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 2px; }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body,#root{height:100%}
+    body{font-family:'DM Sans',sans-serif;background:#f5f3ee;-webkit-tap-highlight-color:transparent}
+    input,button,select{font-family:'DM Sans',sans-serif}
+    input:focus,select:focus{outline:none}
+    @keyframes slideIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes checkPop{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes scaleIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+    .item-row{animation:slideIn .3s ease}
+    .check-anim{animation:checkPop .3s ease}
+    .list-card{animation:scaleIn .25s ease;transition:transform .2s,box-shadow .2s}
+    .list-card:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(0,0,0,.1)}
+    .item-name{cursor:pointer;border-radius:6px;padding:2px 4px;margin:-2px -4px;transition:background .15s}
+    .item-name:active{background:rgba(0,0,0,.06)}
+    .act-btn:active{background:rgba(0,0,0,.08)!important}
+    ::-webkit-scrollbar{width:4px}
+    ::-webkit-scrollbar-thumb{background:#ccc;border-radius:2px}
   </style>
 </head>
 <body>
-  <div id="root"></div>
-  <script type="text/babel">
-    const { useState, useEffect, useRef } = React;
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useRef,useCallback}=React;
 
-    const CATEGORIES = [
-      { id: "frutas", label: "Frutas y Verduras", icon: "🥑", color: "#4CAF50" },
-      { id: "carnes", label: "Carnes y Pescados", icon: "🥩", color: "#E53935" },
-      { id: "lacteos", label: "Lácteos", icon: "🧀", color: "#FFC107" },
-      { id: "panaderia", label: "Panadería", icon: "🥖", color: "#D2691E" },
-      { id: "bebidas", label: "Bebidas", icon: "🧃", color: "#2196F3" },
-      { id: "limpieza", label: "Limpieza", icon: "🧹", color: "#9C27B0" },
-      { id: "snacks", label: "Snacks y Dulces", icon: "🍪", color: "#FF9800" },
-      { id: "congelados", label: "Congelados", icon: "🧊", color: "#00BCD4" },
-      { id: "despensa", label: "Despensa", icon: "🫘", color: "#795548" },
-      { id: "otros", label: "Otros", icon: "🛒", color: "#607D8B" },
-    ];
+/* ─── DEFAULTS ─── */
+const DEFAULT_CATEGORIES=[
+  {id:"frutas",label:"Frutas y Verduras",icon:"🥑",color:"#4CAF50"},
+  {id:"carnes",label:"Carnes y Pescados",icon:"🥩",color:"#E53935"},
+  {id:"embutidos",label:"Embutidos",icon:"🌭",color:"#AD1457"},
+  {id:"lacteos",label:"Lácteos y Huevos",icon:"🥚",color:"#FFC107"},
+  {id:"panaderia",label:"Panadería y Tortillas",icon:"🥖",color:"#D2691E"},
+  {id:"abarrotes",label:"Abarrotes",icon:"🫙",color:"#8D6E63"},
+  {id:"bebidas",label:"Bebidas",icon:"🧃",color:"#2196F3"},
+  {id:"limpieza",label:"Limpieza y Hogar",icon:"🧹",color:"#9C27B0"},
+  {id:"higiene",label:"Higiene Personal",icon:"🧴",color:"#EC407A"},
+  {id:"snacks",label:"Snacks y Dulces",icon:"🍪",color:"#FF9800"},
+  {id:"congelados",label:"Congelados",icon:"🧊",color:"#00BCD4"},
+  {id:"despensa",label:"Despensa",icon:"🫘",color:"#795548"},
+  {id:"otros",label:"Otros",icon:"🛒",color:"#607D8B"},
+];
 
-    const LIST_ICONS = ["🛒","🏠","🎉","🏖️","🎂","💪","🐶","👶","🧳","❤️","🍳","🧼"];
-    const STORAGE_KEY = "superlist-data-v2";
+const PRESET_COLORS=["#4CAF50","#E53935","#AD1457","#FFC107","#D2691E","#8D6E63","#2196F3","#9C27B0","#EC407A","#FF9800","#00BCD4","#795548","#607D8B","#3F51B5","#009688","#FF5722","#CDDC39","#00ACC1"];
+const EMOJI_PICKS=["🥑","🥩","🌭","🧀","🥚","🥖","🫙","🧃","🧹","🧴","🍪","🧊","🫘","🛒","🍎","🐟","🥛","🍺","🧂","🫒","🌶️","🥫","🍝","🥜","🧈","🫑","🍇","🧅","🥕","🧻","💊","🐾","👶","🔋","🏠","🎉","❤️","⭐","🔥","✨"];
+const LIST_ICONS=["🛒","🏠","🎉","🏖️","🎂","💪","🐶","👶","🧳","❤️","🍳","🧼"];
+const SK="superlist-data-v3";
 
-    function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 
-    function loadData() {
-      try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch {}
-      const d = { id: uid(), name: "Mi lista", icon: "🛒", items: [], createdAt: Date.now() };
-      return { lists: [d], activeListId: d.id };
+function loadData(){
+  try{
+    const r=localStorage.getItem(SK);
+    if(r){
+      const d=JSON.parse(r);
+      if(!d.categories)d.categories=[...DEFAULT_CATEGORIES];
+      return d;
     }
+  }catch{}
+  const dl={id:uid(),name:"Mi lista",icon:"🛒",items:[],createdAt:Date.now()};
+  return{lists:[dl],activeListId:dl.id,categories:[...DEFAULT_CATEGORIES]};
+}
+function save(d){try{localStorage.setItem(SK,JSON.stringify(d))}catch{}}
 
-    function saveData(data) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch {} }
+function App(){
+  const[data,setData]=useState(loadData);
+  const[view,setView]=useState("shopping"); // shopping | lists | categories | editCat
+  const[newItem,setNewItem]=useState("");
+  const[selectedCat,setSelectedCat]=useState(()=>loadData().categories[0]?.id||"otros");
+  const[qty,setQty]=useState("1");
+  const[filterCat,setFilterCat]=useState("all");
+  const[showDone,setShowDone]=useState(true);
+  const[showCatPicker,setShowCatPicker]=useState(false);
+  const[newListName,setNewListName]=useState("");
+  const[showNewList,setShowNewList]=useState(false);
+  const[newListIcon,setNewListIcon]=useState("🛒");
+  const[editingListId,setEditingListId]=useState(null);
+  const[editListName,setEditListName]=useState("");
+  const[confirmDeleteId,setConfirmDeleteId]=useState(null);
+  const[editingItemId,setEditingItemId]=useState(null);
+  const[editItemName,setEditItemName]=useState("");
+  // Category editing
+  const[editCat,setEditCat]=useState(null); // null = new, object = editing
+  const[catForm,setCatForm]=useState({label:"",icon:"🛒",color:"#607D8B"});
+  const[confirmDeleteCatId,setConfirmDeleteCatId]=useState(null);
 
-    function App() {
-      const [data, setData] = useState(loadData);
-      const [view, setView] = useState("shopping");
-      const [newItem, setNewItem] = useState("");
-      const [selectedCat, setSelectedCat] = useState("otros");
-      const [quantity, setQuantity] = useState("1");
-      const [filterCat, setFilterCat] = useState("all");
-      const [showCompleted, setShowCompleted] = useState(true);
-      const [showCatPicker, setShowCatPicker] = useState(false);
-      const [newListName, setNewListName] = useState("");
-      const [showNewList, setShowNewList] = useState(false);
-      const [newListIcon, setNewListIcon] = useState("🛒");
-      const [editingListId, setEditingListId] = useState(null);
-      const [editListName, setEditListName] = useState("");
-      const [confirmDeleteId, setConfirmDeleteId] = useState(null);
-      const [editingItemId, setEditingItemId] = useState(null);
-      const [editItemName, setEditItemName] = useState("");
-      const inputRef = useRef(null);
-      const newListRef = useRef(null);
+  const inputRef=useRef(null);
+  const newListRef=useRef(null);
+  const catInputRef=useRef(null);
 
-      useEffect(() => { saveData(data); }, [data]);
-      useEffect(() => { if (showNewList && newListRef.current) newListRef.current.focus(); }, [showNewList]);
+  useEffect(()=>{save(data)},[data]);
+  useEffect(()=>{if(showNewList&&newListRef.current)newListRef.current.focus()},[showNewList]);
+  useEffect(()=>{if(view==="editCat"&&catInputRef.current)catInputRef.current.focus()},[view,editCat]);
 
-      const activeList = data.lists.find(l => l.id === data.activeListId) || data.lists[0];
-      const items = activeList ? activeList.items : [];
+  const cats=data.categories||DEFAULT_CATEGORIES;
+  const activeList=data.lists.find(l=>l.id===data.activeListId)||data.lists[0];
+  const items=activeList?activeList.items:[];
 
-      const update = (fn) => setData(prev => {
-        const next = JSON.parse(JSON.stringify(prev));
-        fn(next);
-        return next;
-      });
+  const up=(fn)=>setData(p=>{const n=JSON.parse(JSON.stringify(p));fn(n);return n});
 
-      const createList = () => {
-        const name = newListName.trim() || "Nueva lista";
-        const nl = { id: uid(), name, icon: newListIcon, items: [], createdAt: Date.now() };
-        update(d => { d.lists.unshift(nl); d.activeListId = nl.id; });
-        setNewListName(""); setShowNewList(false); setNewListIcon("🛒"); setView("shopping");
-      };
+  /* ── List ops ── */
+  const createList=()=>{
+    const name=newListName.trim()||"Nueva lista";
+    const nl={id:uid(),name,icon:newListIcon,items:[],createdAt:Date.now()};
+    up(d=>{d.lists.unshift(nl);d.activeListId=nl.id});
+    setNewListName("");setShowNewList(false);setNewListIcon("🛒");setView("shopping");
+  };
+  const selectList=id=>{up(d=>{d.activeListId=id});setFilterCat("all");setView("shopping")};
+  const deleteList=id=>{
+    up(d=>{d.lists=d.lists.filter(l=>l.id!==id);if(!d.lists.length){const nl={id:uid(),name:"Mi lista",icon:"🛒",items:[],createdAt:Date.now()};d.lists.push(nl);d.activeListId=nl.id}else if(d.activeListId===id)d.activeListId=d.lists[0].id});
+    setConfirmDeleteId(null);
+  };
+  const renameList=id=>{const n=editListName.trim();if(!n){setEditingListId(null);return}up(d=>{const l=d.lists.find(x=>x.id===id);if(l)l.name=n});setEditingListId(null)};
+  const duplicateList=id=>{up(d=>{const s=d.lists.find(x=>x.id===id);if(!s)return;const c={id:uid(),name:s.name+" (copia)",icon:s.icon,items:s.items.map(i=>({...i,id:uid(),done:false})),createdAt:Date.now()};d.lists.unshift(c);d.activeListId=c.id});setView("shopping")};
 
-      const selectList = (id) => { update(d => { d.activeListId = id; }); setFilterCat("all"); setView("shopping"); };
+  /* ── Item ops ── */
+  const addItem=()=>{
+    const name=newItem.trim();if(!name)return;
+    const item={id:uid(),name,category:selectedCat,quantity:parseInt(qty)||1,done:false,createdAt:Date.now()};
+    up(d=>{const l=d.lists.find(x=>x.id===d.activeListId);if(l)l.items.unshift(item)});
+    setNewItem("");setQty("1");if(inputRef.current)inputRef.current.focus();
+  };
+  const toggleItem=id=>up(d=>{const l=d.lists.find(x=>x.id===d.activeListId);if(l){const i=l.items.find(x=>x.id===id);if(i)i.done=!i.done}});
+  const removeItem=id=>up(d=>{const l=d.lists.find(x=>x.id===d.activeListId);if(l)l.items=l.items.filter(x=>x.id!==id)});
+  const clearDone=()=>up(d=>{const l=d.lists.find(x=>x.id===d.activeListId);if(l)l.items=l.items.filter(x=>!x.done)});
+  const startEditItem=item=>{setEditingItemId(item.id);setEditItemName(item.name)};
+  const saveEditItem=id=>{const n=editItemName.trim();if(!n){setEditingItemId(null);return}up(d=>{const l=d.lists.find(x=>x.id===d.activeListId);if(l){const i=l.items.find(x=>x.id===id);if(i)i.name=n}});setEditingItemId(null)};
 
-      const deleteList = (id) => {
-        update(d => {
-          d.lists = d.lists.filter(l => l.id !== id);
-          if (d.lists.length === 0) { const nl = { id: uid(), name: "Mi lista", icon: "🛒", items: [], createdAt: Date.now() }; d.lists.push(nl); d.activeListId = nl.id; }
-          else if (d.activeListId === id) d.activeListId = d.lists[0].id;
-        });
-        setConfirmDeleteId(null);
-      };
+  /* ── Category ops ── */
+  const openNewCat=()=>{setEditCat(null);setCatForm({label:"",icon:"🛒",color:"#607D8B"});setView("editCat")};
+  const openEditCat=c=>{setEditCat(c);setCatForm({label:c.label,icon:c.icon,color:c.color});setView("editCat")};
+  const saveCat=()=>{
+    const label=catForm.label.trim();if(!label)return;
+    if(editCat){
+      up(d=>{const c=d.categories.find(x=>x.id===editCat.id);if(c){c.label=label;c.icon=catForm.icon;c.color=catForm.color}});
+    }else{
+      const nc={id:uid(),label,icon:catForm.icon,color:catForm.color};
+      up(d=>{d.categories.push(nc)});
+    }
+    setView("categories");
+  };
+  const deleteCat=id=>{
+    const fallback=cats.find(c=>c.id!==id);
+    const fallbackId=fallback?fallback.id:"otros";
+    up(d=>{
+      d.categories=d.categories.filter(c=>c.id!==id);
+      d.lists.forEach(l=>{l.items.forEach(i=>{if(i.category===id)i.category=fallbackId})});
+    });
+    setConfirmDeleteCatId(null);
+    if(selectedCat===id)setSelectedCat(fallbackId);
+    if(filterCat===id)setFilterCat("all");
+  };
+  const moveCat=(id,dir)=>{
+    up(d=>{
+      const idx=d.categories.findIndex(c=>c.id===id);
+      const target=idx+dir;
+      if(target<0||target>=d.categories.length)return;
+      [d.categories[idx],d.categories[target]]=[d.categories[target],d.categories[idx]];
+    });
+  };
 
-      const renameList = (id) => {
-        const name = editListName.trim();
-        if (!name) { setEditingListId(null); return; }
-        update(d => { const l = d.lists.find(x => x.id === id); if (l) l.name = name; });
-        setEditingListId(null);
-      };
+  const catInfo=id=>cats.find(c=>c.id===id)||{id:"otros",label:"Otros",icon:"🛒",color:"#607D8B"};
 
-      const duplicateList = (id) => {
-        update(d => {
-          const src = d.lists.find(x => x.id === id);
-          if (!src) return;
-          const copy = { id: uid(), name: src.name + " (copia)", icon: src.icon, items: src.items.map(i => ({...i, id: uid(), done: false})), createdAt: Date.now() };
-          d.lists.unshift(copy); d.activeListId = copy.id;
-        });
-        setView("shopping");
-      };
+  const filtered=items.filter(i=>{
+    if(filterCat!=="all"&&i.category!==filterCat)return false;
+    if(!showDone&&i.done)return false;
+    return true;
+  });
 
-      const addItem = () => {
-        const name = newItem.trim();
-        if (!name) return;
-        const item = { id: uid(), name, category: selectedCat, quantity: parseInt(quantity) || 1, done: false, createdAt: Date.now() };
-        update(d => { const l = d.lists.find(x => x.id === d.activeListId); if (l) l.items.unshift(item); });
-        setNewItem(""); setQuantity("1"); if (inputRef.current) inputRef.current.focus();
-      };
+  const grouped=cats.reduce((acc,cat)=>{
+    const ci=filtered.filter(i=>i.category===cat.id);
+    if(ci.length>0)acc.push({...cat,items:ci});
+    return acc;
+  },[]);
 
-      const toggleItem = (id) => update(d => { const l = d.lists.find(x => x.id === d.activeListId); if (l) { const i = l.items.find(x => x.id === id); if (i) i.done = !i.done; } });
-      const removeItem = (id) => update(d => { const l = d.lists.find(x => x.id === d.activeListId); if (l) l.items = l.items.filter(x => x.id !== id); });
-      const clearCompleted = () => update(d => { const l = d.lists.find(x => x.id === d.activeListId); if (l) l.items = l.items.filter(x => !x.done); });
+  const total=items.length,done=items.filter(i=>i.done).length;
+  const pct=total>0?(done/total)*100:0;
 
-      const startEditItem = (item) => { setEditingItemId(item.id); setEditItemName(item.name); };
-      const saveEditItem = (id) => {
-        const name = editItemName.trim();
-        if (!name) { setEditingItemId(null); return; }
-        update(d => { const l = d.lists.find(x => x.id === d.activeListId); if (l) { const i = l.items.find(x => x.id === id); if (i) i.name = name; } });
-        setEditingItemId(null);
-      };
+  /* ─── SHARED STYLES ─── */
+  const cs={
+    input:{flex:1,height:48,border:"2px solid #eee",borderRadius:12,padding:"0 16px",fontSize:16,color:"#1a1a2e",background:"#fafafa"},
+    addBtn:{height:42,padding:"0 20px",borderRadius:10,border:"none",background:"#1a1a2e",color:"#fff",fontWeight:700,fontSize:14,cursor:"pointer",whiteSpace:"nowrap"},
+    cancelBtn:{height:42,padding:"0 18px",borderRadius:10,border:"2px solid #eee",background:"#fff",color:"#666",fontWeight:600,fontSize:14,cursor:"pointer"},
+    chip:{flexShrink:0,height:32,padding:"0 12px",borderRadius:16,fontSize:12,fontWeight:600,cursor:"pointer",display:"flex",alignItems:"center",gap:4,whiteSpace:"nowrap",border:"none"},
+    checkbox:{width:26,height:26,borderRadius:7,border:"2px solid #ccc",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",transition:"all .2s",flexShrink:0},
+    editInput:{width:"100%",height:32,border:"2px solid #1a1a2e",borderRadius:8,padding:"0 10px",fontSize:15,fontWeight:500,color:"#1a1a2e",background:"#fafafa"},
+    card:{background:"#fff",borderRadius:18,padding:16,boxShadow:"0 2px 12px rgba(0,0,0,.04)",marginBottom:10},
+    headerBg:{position:"absolute",inset:0,background:"linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%)",zIndex:0},
+    backBtn:{width:40,height:40,borderRadius:12,border:"2px solid rgba(255,255,255,.2)",background:"rgba(255,255,255,.08)",color:"#fff",fontSize:20,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0},
+    actBtn:{height:32,border:"none",background:"transparent",cursor:"pointer",display:"flex",alignItems:"center",gap:4,padding:"0 8px",borderRadius:8},
+  };
 
-      const catInfo = (id) => CATEGORIES.find(c => c.id === id) || CATEGORIES[9];
+  /* ─── HEADER ─── */
+  const Header=({title,subtitle,onBack,rightBtn})=>(
+    <div style={{position:"relative",overflow:"hidden",borderRadius:"0 0 24px 24px"}}>
+      <div style={cs.headerBg}/>
+      <div style={{position:"relative",zIndex:1,padding:"calc(env(safe-area-inset-top,20px) + 12px) 20px 22px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          {onBack&&<button onClick={onBack} style={cs.backBtn}>←</button>}
+          <div style={{flex:1}}>
+            <h1 style={{fontFamily:"'Playfair Display',serif",fontSize:24,fontWeight:800,color:"#fff",letterSpacing:-.5,lineHeight:1.1}}>{title}</h1>
+            <p style={{fontSize:13,color:"rgba(255,255,255,.55)",marginTop:3,fontWeight:300}}>{subtitle}</p>
+          </div>
+          {rightBtn}
+        </div>
+        {view==="shopping"&&total>0&&(
+          <div style={{display:"flex",alignItems:"center",gap:10,marginTop:16}}>
+            <div style={{flex:1,height:5,borderRadius:3,background:"rgba(255,255,255,.15)",overflow:"hidden"}}>
+              <div style={{height:"100%",borderRadius:3,width:pct+"%",background:pct===100?"#4CAF50":"#fff",transition:"width .5s"}}/>
+            </div>
+            <span style={{fontSize:12,fontWeight:700,color:"rgba(255,255,255,.8)",minWidth:36,textAlign:"right"}}>{Math.round(pct)}%</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 
-      const filtered = items.filter(i => {
-        if (filterCat !== "all" && i.category !== filterCat) return false;
-        if (!showCompleted && i.done) return false;
-        return true;
-      });
-
-      const grouped = CATEGORIES.reduce((acc, cat) => {
-        const ci = filtered.filter(i => i.category === cat.id);
-        if (ci.length > 0) acc.push({...cat, items: ci});
-        return acc;
-      }, []);
-
-      const totalItems = items.length;
-      const doneItems = items.filter(i => i.done).length;
-      const progress = totalItems > 0 ? (doneItems / totalItems) * 100 : 0;
-
-      /* ─── STYLES ─── */
-      const css = {
-        root: { minHeight: "100vh", maxWidth: 520, margin: "0 auto", paddingBottom: 40 },
-        header: { position: "relative", overflow: "hidden", borderRadius: "0 0 24px 24px" },
-        headerBg: { position: "absolute", inset: 0, background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)", zIndex: 0 },
-        headerContent: { position: "relative", zIndex: 1, padding: "calc(env(safe-area-inset-top, 20px) + 12px) 20px 22px" },
-        backBtn: { width: 40, height: 40, borderRadius: 12, border: "2px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.08)", color: "#fff", fontSize: 20, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 },
-        title: { fontFamily: "'Playfair Display', serif", fontSize: 24, fontWeight: 800, color: "#fff", letterSpacing: -0.5, lineHeight: 1.1 },
-        subtitle: { fontSize: 13, color: "rgba(255,255,255,0.55)", marginTop: 3, fontWeight: 300 },
-        progressTrack: { flex: 1, height: 5, borderRadius: 3, background: "rgba(255,255,255,0.15)", overflow: "hidden" },
-        input: { flex: 1, height: 48, border: "2px solid #eee", borderRadius: 12, padding: "0 16px", fontSize: 16, color: "#1a1a2e", background: "#fafafa" },
-        addBtn: { height: 42, padding: "0 20px", borderRadius: 10, border: "none", background: "#1a1a2e", color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer", whiteSpace: "nowrap" },
-        cancelBtn: { height: 42, padding: "0 18px", borderRadius: 10, border: "2px solid #eee", background: "#fff", color: "#666", fontWeight: 600, fontSize: 14, cursor: "pointer" },
-        chip: { flexShrink: 0, height: 32, padding: "0 12px", borderRadius: 16, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" },
-        checkbox: { width: 26, height: 26, borderRadius: 7, border: "2px solid #ccc", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "all 0.2s", flexShrink: 0 },
-        editInput: { width: "100%", height: 32, border: "2px solid #1a1a2e", borderRadius: 8, padding: "0 10px", fontSize: 15, fontWeight: 500, color: "#1a1a2e", background: "#fafafa" },
-      };
-
-      return (
-        <div style={css.root}>
-          {/* HEADER */}
-          <div style={css.header}>
-            <div style={css.headerBg} />
-            <div style={css.headerContent}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                {view === "shopping" && <button onClick={() => setView("lists")} style={css.backBtn}>☰</button>}
-                <div style={{ flex: 1 }}>
-                  <h1 style={css.title}>{view === "lists" ? "Mis Listas" : (activeList.icon + " " + activeList.name)}</h1>
-                  <p style={css.subtitle}>
-                    {view === "lists" ? data.lists.length + " lista" + (data.lists.length !== 1 ? "s" : "") + " guardada" + (data.lists.length !== 1 ? "s" : "")
-                     : totalItems === 0 ? "Tu lista está vacía" : doneItems + " de " + totalItems + " artículos"}
-                  </p>
-                </div>
-              </div>
-              {view === "shopping" && totalItems > 0 && (
-                <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 16 }}>
-                  <div style={css.progressTrack}>
-                    <div style={{ height: "100%", borderRadius: 3, width: progress + "%", background: progress === 100 ? "#4CAF50" : "#fff", transition: "width 0.5s" }} />
+  /* ━━━━━━━━ CATEGORIES VIEW ━━━━━━━━ */
+  if(view==="categories"){
+    return(
+      <div style={{minHeight:"100vh",maxWidth:520,margin:"0 auto",paddingBottom:40}}>
+        <Header title="Categorías" subtitle={cats.length+" categoría"+(cats.length!==1?"s":"")} onBack={()=>setView("lists")} />
+        <div style={{padding:"16px 12px"}}>
+          <button onClick={openNewCat} style={{width:"100%",padding:16,borderRadius:16,border:"2px dashed #ccc",background:"transparent",display:"flex",alignItems:"center",justifyContent:"center",gap:8,cursor:"pointer",fontSize:15,color:"#888"}}>
+            <span style={{fontSize:22}}>+</span><span style={{fontWeight:600}}>Agregar categoría</span>
+          </button>
+          <div style={{marginTop:16,display:"flex",flexDirection:"column",gap:8}}>
+            {cats.map((c,idx)=>{
+              const isConfirm=confirmDeleteCatId===c.id;
+              return(
+                <div key={c.id} style={{...cs.card,position:"relative",overflow:"hidden",animation:"scaleIn .2s"}}>
+                  {isConfirm&&(
+                    <div style={{position:"absolute",inset:0,background:"rgba(255,255,255,.97)",zIndex:10,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:20,borderRadius:18,animation:"fadeIn .15s"}}>
+                      <p style={{fontWeight:600,fontSize:14,color:"#E53935"}}>¿Eliminar "{c.label}"?</p>
+                      <p style={{fontSize:12,color:"#888",margin:"4px 0 12px",textAlign:"center"}}>Los artículos se moverán a otra categoría</p>
+                      <div style={{display:"flex",gap:8,width:"100%",maxWidth:260}}>
+                        <button onClick={()=>deleteCat(c.id)} style={{...cs.addBtn,background:"#E53935",flex:1,height:38,fontSize:13}}>Eliminar</button>
+                        <button onClick={()=>setConfirmDeleteCatId(null)} style={{...cs.cancelBtn,flex:1}}>No</button>
+                      </div>
+                    </div>
+                  )}
+                  <div style={{display:"flex",alignItems:"center",gap:12}}>
+                    <div style={{width:44,height:44,borderRadius:12,background:c.color+"18",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24,flexShrink:0}}>{c.icon}</div>
+                    <div style={{flex:1,minWidth:0}}>
+                      <p style={{fontWeight:600,fontSize:15,color:"#1a1a2e"}}>{c.label}</p>
+                      <div style={{display:"flex",alignItems:"center",gap:6,marginTop:2}}>
+                        <div style={{width:10,height:10,borderRadius:3,background:c.color}}/>
+                        <span style={{fontSize:11,color:"#999"}}>{c.color}</span>
+                      </div>
+                    </div>
+                    <div style={{display:"flex",flexDirection:"column",gap:2}}>
+                      <button onClick={()=>moveCat(c.id,-1)} disabled={idx===0} style={{...cs.actBtn,fontSize:12,color:idx===0?"#ddd":"#999",padding:"2px 6px"}}>▲</button>
+                      <button onClick={()=>moveCat(c.id,1)} disabled={idx===cats.length-1} style={{...cs.actBtn,fontSize:12,color:idx===cats.length-1?"#ddd":"#999",padding:"2px 6px"}}>▼</button>
+                    </div>
                   </div>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "rgba(255,255,255,0.8)", minWidth: 36, textAlign: "right" }}>{Math.round(progress)}%</span>
+                  <div style={{display:"flex",gap:2,marginTop:10,justifyContent:"flex-end",borderTop:"1px solid #f0ede8",paddingTop:8}}>
+                    <button className="act-btn" onClick={()=>openEditCat(c)} style={cs.actBtn}><span style={{fontSize:13}}>✏️</span><span style={{fontSize:11,color:"#999",fontWeight:500}}>Editar</span></button>
+                    {cats.length>1&&<button className="act-btn" onClick={()=>setConfirmDeleteCatId(c.id)} style={cs.actBtn}><span style={{fontSize:13}}>🗑️</span><span style={{fontSize:11,color:"#999",fontWeight:500}}>Eliminar</span></button>}
+                  </div>
                 </div>
-              )}
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ━━━━━━━━ EDIT CATEGORY VIEW ━━━━━━━━ */
+  if(view==="editCat"){
+    return(
+      <div style={{minHeight:"100vh",maxWidth:520,margin:"0 auto",paddingBottom:40}}>
+        <Header title={editCat?"Editar categoría":"Nueva categoría"} subtitle={editCat?editCat.label:"Define nombre, ícono y color"} onBack={()=>setView("categories")} />
+        <div style={{padding:"16px 12px"}}>
+          <div style={cs.card}>
+            {/* Preview */}
+            <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:18,padding:12,background:"#f5f3ee",borderRadius:14}}>
+              <div style={{width:48,height:48,borderRadius:14,background:catForm.color+"22",display:"flex",alignItems:"center",justifyContent:"center",fontSize:28}}>{catForm.icon}</div>
+              <div>
+                <p style={{fontWeight:700,fontSize:16,color:"#1a1a2e"}}>{catForm.label||"Nombre"}</p>
+                <p style={{fontSize:12,color:"#999"}}>Vista previa</p>
+              </div>
+            </div>
+
+            {/* Name */}
+            <label style={{fontSize:12,fontWeight:600,color:"#999",textTransform:"uppercase",letterSpacing:.5}}>Nombre</label>
+            <input ref={catInputRef} type="text" placeholder="Ej: Embutidos" value={catForm.label}
+              onChange={e=>setCatForm(f=>({...f,label:e.target.value}))}
+              onKeyDown={e=>e.key==="Enter"&&saveCat()}
+              style={{...cs.input,marginTop:6,marginBottom:16}} />
+
+            {/* Icon */}
+            <label style={{fontSize:12,fontWeight:600,color:"#999",textTransform:"uppercase",letterSpacing:.5}}>Ícono</label>
+            <div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:6,marginBottom:16}}>
+              {EMOJI_PICKS.map(e=>(
+                <button key={e} onClick={()=>setCatForm(f=>({...f,icon:e}))}
+                  style={{width:38,height:38,borderRadius:10,border:catForm.icon===e?"2px solid #1a1a2e":"2px solid #eee",background:catForm.icon===e?"rgba(26,26,46,.06)":"#fafafa",fontSize:20,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>{e}</button>
+              ))}
+            </div>
+
+            {/* Color */}
+            <label style={{fontSize:12,fontWeight:600,color:"#999",textTransform:"uppercase",letterSpacing:.5}}>Color</label>
+            <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:6,marginBottom:20}}>
+              {PRESET_COLORS.map(cl=>(
+                <button key={cl} onClick={()=>setCatForm(f=>({...f,color:cl}))}
+                  style={{width:32,height:32,borderRadius:10,background:cl,border:catForm.color===cl?"3px solid #1a1a2e":"3px solid transparent",cursor:"pointer",transition:"border .15s"}} />
+              ))}
+            </div>
+
+            <div style={{display:"flex",gap:8}}>
+              <button onClick={saveCat} disabled={!catForm.label.trim()} style={{...cs.addBtn,flex:1,opacity:catForm.label.trim()?1:.4}}>{editCat?"Guardar":"Agregar"}</button>
+              <button onClick={()=>setView("categories")} style={cs.cancelBtn}>Cancelar</button>
             </div>
           </div>
+        </div>
+      </div>
+    );
+  }
 
-          {/* ══ LISTS VIEW ══ */}
-          {view === "lists" && (
-            <div style={{ padding: "16px 12px" }}>
-              {!showNewList ? (
-                <button onClick={() => setShowNewList(true)}
-                  style={{ width: "100%", padding: 18, borderRadius: 16, border: "2px dashed #ccc", background: "transparent", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, cursor: "pointer", fontSize: 15, color: "#888" }}>
-                  <span style={{ fontSize: 22 }}>+</span><span style={{ fontWeight: 600 }}>Crear nueva lista</span>
-                </button>
-              ) : (
-                <div style={{ background: "#fff", borderRadius: 18, padding: 18, boxShadow: "0 2px 20px rgba(0,0,0,0.06)", animation: "scaleIn 0.2s" }}>
-                  <p style={{ fontWeight: 700, fontSize: 15, color: "#1a1a2e", marginBottom: 10 }}>Nueva lista</p>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-                    {LIST_ICONS.map(ic => (
-                      <button key={ic} onClick={() => setNewListIcon(ic)}
-                        style={{ width: 38, height: 38, borderRadius: 10, border: newListIcon === ic ? "2px solid #1a1a2e" : "2px solid #eee", background: newListIcon === ic ? "rgba(26,26,46,0.06)" : "#fafafa", fontSize: 20, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>{ic}</button>
-                    ))}
-                  </div>
-                  <input ref={newListRef} type="text" placeholder="Nombre de la lista" value={newListName} onChange={e => setNewListName(e.target.value)} onKeyDown={e => e.key === "Enter" && createList()} style={{...css.input, marginBottom: 10}} />
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button onClick={createList} style={{...css.addBtn, flex: 1}}>Crear lista</button>
-                    <button onClick={() => { setShowNewList(false); setNewListName(""); }} style={css.cancelBtn}>Cancelar</button>
-                  </div>
-                </div>
-              )}
-
-              <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 10 }}>
-                {data.lists.map(list => {
-                  const li = list.items.length, ld = list.items.filter(x => x.done).length, lp = li > 0 ? (ld / li) * 100 : 0;
-                  const isEditing = editingListId === list.id, isConfirm = confirmDeleteId === list.id, isActive = data.activeListId === list.id;
-                  return (
-                    <div key={list.id} className="list-card" style={{ background: "#fff", borderRadius: 18, padding: "16px 16px 10px", boxShadow: "0 2px 12px rgba(0,0,0,0.04)", position: "relative", overflow: "hidden", border: isActive ? "2px solid #1a1a2e" : "2px solid transparent" }}>
-                      {isConfirm && (
-                        <div style={{ position: "absolute", inset: 0, background: "rgba(255,255,255,0.97)", zIndex: 10, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 20, borderRadius: 18, animation: "fadeIn 0.15s" }}>
-                          <p style={{ fontWeight: 600, fontSize: 14, color: "#E53935" }}>¿Eliminar "{list.name}"?</p>
-                          <p style={{ fontSize: 12, color: "#888", margin: "4px 0 12px" }}>Se perderán los artículos</p>
-                          <div style={{ display: "flex", gap: 8, width: "100%", maxWidth: 260 }}>
-                            <button onClick={() => deleteList(list.id)} style={{...css.addBtn, background: "#E53935", flex: 1, height: 38, fontSize: 13}}>Eliminar</button>
-                            <button onClick={() => setConfirmDeleteId(null)} style={{...css.cancelBtn, flex: 1}}>No</button>
-                          </div>
-                        </div>
-                      )}
-                      <div style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }} onClick={() => !isEditing && selectList(list.id)}>
-                        <span style={{ fontSize: 32, flexShrink: 0 }}>{list.icon}</span>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          {isEditing ? (
-                            <input type="text" value={editListName} onChange={e => setEditListName(e.target.value)}
-                              onKeyDown={e => { if (e.key === "Enter") renameList(list.id); if (e.key === "Escape") setEditingListId(null); }}
-                              onBlur={() => renameList(list.id)} autoFocus onClick={e => e.stopPropagation()}
-                              style={{...css.input, height: 34, fontSize: 15, fontWeight: 700, padding: "0 10px"}} />
-                          ) : (
-                            <p style={{ fontWeight: 700, fontSize: 16, color: "#1a1a2e", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{list.name}</p>
-                          )}
-                          <p style={{ fontSize: 12, color: "#999", marginTop: 2 }}>{li === 0 ? "Sin artículos" : li + " artículo" + (li !== 1 ? "s" : "") + " · " + ld + " completado" + (ld !== 1 ? "s" : "")}</p>
-                          {li > 0 && <div style={{ height: 4, borderRadius: 2, background: "#eee", overflow: "hidden", marginTop: 6 }}><div style={{ height: "100%", borderRadius: 2, width: lp + "%", background: lp === 100 ? "#4CAF50" : "#1a1a2e", transition: "width 0.4s" }} /></div>}
-                        </div>
-                        {isActive && <span style={{ fontSize: 10, fontWeight: 700, color: "#1a1a2e", background: "rgba(26,26,46,0.09)", borderRadius: 6, padding: "3px 8px", textTransform: "uppercase", letterSpacing: 0.5, flexShrink: 0 }}>activa</span>}
-                      </div>
-                      <div style={{ display: "flex", gap: 2, marginTop: 10, justifyContent: "flex-end", borderTop: "1px solid #f0ede8", paddingTop: 8 }}>
-                        {[
-                          { icon: "✏️", label: "Renombrar", fn: () => { setEditingListId(list.id); setEditListName(list.name); } },
-                          { icon: "📋", label: "Duplicar", fn: () => duplicateList(list.id) },
-                          { icon: "🗑️", label: "Eliminar", fn: () => setConfirmDeleteId(list.id) },
-                        ].map(a => (
-                          <button key={a.label} onClick={e => { e.stopPropagation(); a.fn(); }}
-                            style={{ height: 32, border: "none", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", gap: 4, padding: "0 8px", borderRadius: 8 }}>
-                            <span style={{ fontSize: 13 }}>{a.icon}</span><span style={{ fontSize: 11, color: "#999", fontWeight: 500 }}>{a.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })}
+  /* ━━━━━━━━ LISTS VIEW ━━━━━━━━ */
+  if(view==="lists"){
+    return(
+      <div style={{minHeight:"100vh",maxWidth:520,margin:"0 auto",paddingBottom:40}}>
+        <Header title="Mis Listas" subtitle={data.lists.length+" lista"+(data.lists.length!==1?"s":"")}
+          rightBtn={<button onClick={()=>setView("categories")} style={{...cs.backBtn,fontSize:16}} title="Categorías">⚙️</button>} />
+        <div style={{padding:"16px 12px"}}>
+          {!showNewList?(
+            <button onClick={()=>setShowNewList(true)} style={{width:"100%",padding:18,borderRadius:16,border:"2px dashed #ccc",background:"transparent",display:"flex",alignItems:"center",justifyContent:"center",gap:8,cursor:"pointer",fontSize:15,color:"#888"}}>
+              <span style={{fontSize:22}}>+</span><span style={{fontWeight:600}}>Crear nueva lista</span>
+            </button>
+          ):(
+            <div style={{background:"#fff",borderRadius:18,padding:18,boxShadow:"0 2px 20px rgba(0,0,0,.06)",animation:"scaleIn .2s"}}>
+              <p style={{fontWeight:700,fontSize:15,color:"#1a1a2e",marginBottom:10}}>Nueva lista</p>
+              <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}}>
+                {LIST_ICONS.map(ic=>(
+                  <button key={ic} onClick={()=>setNewListIcon(ic)} style={{width:38,height:38,borderRadius:10,border:newListIcon===ic?"2px solid #1a1a2e":"2px solid #eee",background:newListIcon===ic?"rgba(26,26,46,.06)":"#fafafa",fontSize:20,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>{ic}</button>
+                ))}
+              </div>
+              <input ref={newListRef} type="text" placeholder="Nombre de la lista" value={newListName} onChange={e=>setNewListName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&createList()} style={{...cs.input,marginBottom:10}} />
+              <div style={{display:"flex",gap:8}}>
+                <button onClick={createList} style={{...cs.addBtn,flex:1}}>Crear lista</button>
+                <button onClick={()=>{setShowNewList(false);setNewListName("")}} style={cs.cancelBtn}>Cancelar</button>
               </div>
             </div>
           )}
-
-          {/* ══ SHOPPING VIEW ══ */}
-          {view === "shopping" && (
-            <React.Fragment>
-              {/* Add form */}
-              <div style={{ margin: "16px 12px 0", background: "#fff", borderRadius: 18, padding: "16px 14px", boxShadow: "0 2px 20px rgba(0,0,0,0.06)" }}>
-                <input ref={inputRef} type="text" placeholder="¿Qué necesitas comprar?" value={newItem} onChange={e => setNewItem(e.target.value)} onKeyDown={e => e.key === "Enter" && addItem()} style={css.input} />
-                <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                  <div style={{ position: "relative", flex: "1 1 140px" }}>
-                    <button onClick={() => setShowCatPicker(!showCatPicker)}
-                      style={{ width: "100%", height: 42, border: "2px solid #eee", borderRadius: 10, background: "#fafafa", display: "flex", alignItems: "center", gap: 6, padding: "0 10px", cursor: "pointer" }}>
-                      <span>{catInfo(selectedCat).icon}</span>
-                      <span style={{ fontSize: 13, color: "#555" }}>{catInfo(selectedCat).label}</span>
-                      <span style={{ fontSize: 10, color: "#999", marginLeft: "auto" }}>▼</span>
-                    </button>
-                    {showCatPicker && (
-                      <div style={{ position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, background: "#fff", borderRadius: 12, boxShadow: "0 8px 32px rgba(0,0,0,0.14)", zIndex: 100, padding: "6px 0", maxHeight: 280, overflowY: "auto", animation: "fadeIn 0.15s" }}>
-                        {CATEGORIES.map(c => (
-                          <button key={c.id} onClick={() => { setSelectedCat(c.id); setShowCatPicker(false); }}
-                            style={{ width: "100%", border: "none", display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", fontSize: 14, cursor: "pointer", background: selectedCat === c.id ? c.color + "15" : "transparent", fontWeight: selectedCat === c.id ? 600 : 400 }}>
-                            <span>{c.icon}</span><span>{c.label}</span>
-                          </button>
-                        ))}
+          <div style={{marginTop:16,display:"flex",flexDirection:"column",gap:10}}>
+            {data.lists.map(list=>{
+              const li=list.items.length,ld=list.items.filter(x=>x.done).length,lp=li>0?(ld/li)*100:0;
+              const isEd=editingListId===list.id,isCf=confirmDeleteId===list.id,isAc=data.activeListId===list.id;
+              return(
+                <div key={list.id} className="list-card" style={{background:"#fff",borderRadius:18,padding:"16px 16px 10px",boxShadow:"0 2px 12px rgba(0,0,0,.04)",position:"relative",overflow:"hidden",border:isAc?"2px solid #1a1a2e":"2px solid transparent"}}>
+                  {isCf&&(
+                    <div style={{position:"absolute",inset:0,background:"rgba(255,255,255,.97)",zIndex:10,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:20,borderRadius:18,animation:"fadeIn .15s"}}>
+                      <p style={{fontWeight:600,fontSize:14,color:"#E53935"}}>¿Eliminar "{list.name}"?</p>
+                      <p style={{fontSize:12,color:"#888",margin:"4px 0 12px"}}>Se perderán los artículos</p>
+                      <div style={{display:"flex",gap:8,width:"100%",maxWidth:260}}>
+                        <button onClick={()=>deleteList(list.id)} style={{...cs.addBtn,background:"#E53935",flex:1,height:38,fontSize:13}}>Eliminar</button>
+                        <button onClick={()=>setConfirmDeleteId(null)} style={{...cs.cancelBtn,flex:1}}>No</button>
                       </div>
-                    )}
+                    </div>
+                  )}
+                  <div style={{display:"flex",alignItems:"center",gap:12,cursor:"pointer"}} onClick={()=>!isEd&&selectList(list.id)}>
+                    <span style={{fontSize:32,flexShrink:0}}>{list.icon}</span>
+                    <div style={{flex:1,minWidth:0}}>
+                      {isEd?(
+                        <input type="text" value={editListName} onChange={e=>setEditListName(e.target.value)}
+                          onKeyDown={e=>{if(e.key==="Enter")renameList(list.id);if(e.key==="Escape")setEditingListId(null)}}
+                          onBlur={()=>renameList(list.id)} autoFocus onClick={e=>e.stopPropagation()}
+                          style={{...cs.input,height:34,fontSize:15,fontWeight:700,padding:"0 10px"}} />
+                      ):(
+                        <p style={{fontWeight:700,fontSize:16,color:"#1a1a2e",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{list.name}</p>
+                      )}
+                      <p style={{fontSize:12,color:"#999",marginTop:2}}>{li===0?"Sin artículos":li+" artículo"+(li!==1?"s":"")+" · "+ld+" completado"+(ld!==1?"s":"")}</p>
+                      {li>0&&<div style={{height:4,borderRadius:2,background:"#eee",overflow:"hidden",marginTop:6}}><div style={{height:"100%",borderRadius:2,width:lp+"%",background:lp===100?"#4CAF50":"#1a1a2e",transition:"width .4s"}}/></div>}
+                    </div>
+                    {isAc&&<span style={{fontSize:10,fontWeight:700,color:"#1a1a2e",background:"rgba(26,26,46,.09)",borderRadius:6,padding:"3px 8px",textTransform:"uppercase",letterSpacing:.5,flexShrink:0}}>activa</span>}
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", border: "2px solid #eee", borderRadius: 10, overflow: "hidden", background: "#fafafa" }}>
-                    <button onClick={() => setQuantity(q => String(Math.max(1, (parseInt(q) || 1) - 1)))} style={{ width: 36, height: 42, border: "none", background: "transparent", fontSize: 18, cursor: "pointer", color: "#555" }}>−</button>
-                    <input type="text" inputMode="numeric" value={quantity} onChange={e => setQuantity(e.target.value.replace(/\D/g, "").slice(0, 3))} style={{ width: 34, height: 42, border: "none", background: "transparent", textAlign: "center", fontSize: 15, fontWeight: 600, color: "#1a1a2e" }} />
-                    <button onClick={() => setQuantity(q => String(Math.min(999, (parseInt(q) || 0) + 1)))} style={{ width: 36, height: 42, border: "none", background: "transparent", fontSize: 18, cursor: "pointer", color: "#555" }}>+</button>
-                  </div>
-                  <button onClick={addItem} style={css.addBtn}>Agregar</button>
-                </div>
-              </div>
-
-              {/* Filters */}
-              {totalItems > 0 && (
-                <div style={{ padding: "14px 12px 0" }}>
-                  <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 8 }}>
-                    <button onClick={() => setFilterCat("all")} style={{...css.chip, background: filterCat === "all" ? "#1a1a2e" : "#fff", color: filterCat === "all" ? "#fff" : "#333", border: filterCat === "all" ? "none" : "1px solid #ddd"}}>Todos ({items.length})</button>
-                    {CATEGORIES.filter(c => items.some(i => i.category === c.id)).map(c => {
-                      const cnt = items.filter(i => i.category === c.id).length;
-                      return <button key={c.id} onClick={() => setFilterCat(filterCat === c.id ? "all" : c.id)} style={{...css.chip, background: filterCat === c.id ? c.color : "#fff", color: filterCat === c.id ? "#fff" : "#333", border: filterCat === c.id ? "none" : "1px solid #ddd"}}>{c.icon} {c.label.split(" ")[0]} ({cnt})</button>;
-                    })}
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                    <button onClick={() => setShowCompleted(!showCompleted)} style={{ border: "none", background: "none", fontSize: 12, color: "#888", cursor: "pointer", fontWeight: 500 }}>{showCompleted ? "Ocultar" : "Mostrar"} completados</button>
-                    {doneItems > 0 && <button onClick={clearCompleted} style={{ border: "none", background: "none", fontSize: 12, color: "#E53935", cursor: "pointer", fontWeight: 500 }}>Limpiar completados ({doneItems})</button>}
+                  <div style={{display:"flex",gap:2,marginTop:10,justifyContent:"flex-end",borderTop:"1px solid #f0ede8",paddingTop:8}}>
+                    {[{i:"✏️",l:"Renombrar",f:()=>{setEditingListId(list.id);setEditListName(list.name)}},{i:"📋",l:"Duplicar",f:()=>duplicateList(list.id)},{i:"🗑️",l:"Eliminar",f:()=>setConfirmDeleteId(list.id)}].map(a=>(
+                      <button key={a.l} className="act-btn" onClick={e=>{e.stopPropagation();a.f()}} style={cs.actBtn}><span style={{fontSize:13}}>{a.i}</span><span style={{fontSize:11,color:"#999",fontWeight:500}}>{a.l}</span></button>
+                    ))}
                   </div>
                 </div>
-              )}
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-              {/* Items */}
-              <div style={{ padding: "8px 12px 0" }}>
-                {grouped.length === 0 && totalItems === 0 && (
-                  <div style={{ textAlign: "center", padding: "48px 20px" }}>
-                    <span style={{ fontSize: 64 }}>🧺</span>
-                    <p style={{ fontSize: 18, fontWeight: 500, color: "#333", marginTop: 16 }}>¡Tu canasta está vacía!</p>
-                    <p style={{ fontSize: 14, color: "#888", marginTop: 4 }}>Agrega artículos arriba para empezar</p>
-                  </div>
-                )}
-                {grouped.length === 0 && totalItems > 0 && (
-                  <div style={{ textAlign: "center", padding: "48px 20px" }}>
-                    <span style={{ fontSize: 48 }}>✅</span>
-                    <p style={{ fontSize: 16, color: "#888", marginTop: 12 }}>{!showCompleted ? "Los completados están ocultos" : "Sin resultados"}</p>
-                  </div>
-                )}
-                {grouped.map(group => (
-                  <div key={group.id} style={{ marginBottom: 16 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 4px 6px" }}>
-                      <span style={{ fontSize: 20 }}>{group.icon}</span>
-                      <span style={{ fontSize: 14, fontWeight: 700, color: group.color, letterSpacing: 0.5, textTransform: "uppercase" }}>{group.label}</span>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: "#999", background: "#eee", borderRadius: 10, padding: "2px 8px" }}>{group.items.length}</span>
-                    </div>
-                    <div style={{ background: "#fff", borderRadius: 14, overflow: "hidden", boxShadow: "0 1px 8px rgba(0,0,0,0.04)" }}>
-                      {group.items.map(item => (
-                        <div key={item.id} className="item-row" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderBottom: "1px solid #f5f3ee", opacity: item.done ? 0.55 : 1, transition: "opacity 0.3s" }}>
-                          <button onClick={() => toggleItem(item.id)} className={item.done ? "check-anim" : ""}
-                            style={{...css.checkbox, background: item.done ? group.color : "transparent", borderColor: item.done ? group.color : "#ccc" }}>
-                            {item.done && <span style={{ color: "#fff", fontSize: 14, lineHeight: 1 }}>✓</span>}
-                          </button>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            {editingItemId === item.id ? (
-                              <input type="text" value={editItemName} onChange={e => setEditItemName(e.target.value)}
-                                onKeyDown={e => { if (e.key === "Enter") saveEditItem(item.id); if (e.key === "Escape") setEditingItemId(null); }}
-                                onBlur={() => saveEditItem(item.id)} autoFocus style={css.editInput} />
-                            ) : (
-                              <span className="item-name" onClick={() => startEditItem(item)}
-                                style={{ fontSize: 15, fontWeight: 500, color: item.done ? "#999" : "#1a1a2e", textDecoration: item.done ? "line-through" : "none" }}>
-                                {item.name}
-                              </span>
-                            )}
-                          </div>
-                          {item.quantity > 1 && <span style={{ fontSize: 12, fontWeight: 700, color: "#888", background: "#f0f0f0", borderRadius: 8, padding: "2px 8px" }}>×{item.quantity}</span>}
-                          <button onClick={() => removeItem(item.id)}
-                            style={{ width: 28, height: 28, border: "none", background: "transparent", color: "#ccc", fontSize: 14, cursor: "pointer", borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+  /* ━━━━━━━━ SHOPPING VIEW ━━━━━━━━ */
+  return(
+    <div style={{minHeight:"100vh",maxWidth:520,margin:"0 auto",paddingBottom:40}}>
+      <Header title={activeList.icon+" "+activeList.name}
+        subtitle={total===0?"Tu lista está vacía":done+" de "+total+" artículos"}
+        onBack={()=>setView("lists")} />
+
+      {/* Add form */}
+      <div style={{margin:"16px 12px 0",background:"#fff",borderRadius:18,padding:"16px 14px",boxShadow:"0 2px 20px rgba(0,0,0,.06)"}}>
+        <input ref={inputRef} type="text" placeholder="¿Qué necesitas comprar?" value={newItem} onChange={e=>setNewItem(e.target.value)} onKeyDown={e=>e.key==="Enter"&&addItem()} style={cs.input} />
+        <div style={{display:"flex",gap:8,marginTop:10,flexWrap:"wrap"}}>
+          <div style={{position:"relative",flex:"1 1 140px"}}>
+            <button onClick={()=>setShowCatPicker(!showCatPicker)} style={{width:"100%",height:42,border:"2px solid #eee",borderRadius:10,background:"#fafafa",display:"flex",alignItems:"center",gap:6,padding:"0 10px",cursor:"pointer"}}>
+              <span>{catInfo(selectedCat).icon}</span>
+              <span style={{fontSize:13,color:"#555",flex:1,textAlign:"left",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{catInfo(selectedCat).label}</span>
+              <span style={{fontSize:10,color:"#999"}}>▼</span>
+            </button>
+            {showCatPicker&&(
+              <div style={{position:"absolute",top:"calc(100% + 4px)",left:0,right:0,background:"#fff",borderRadius:12,boxShadow:"0 8px 32px rgba(0,0,0,.14)",zIndex:100,padding:"6px 0",maxHeight:320,overflowY:"auto",animation:"fadeIn .15s"}}>
+                {cats.map(c=>(
+                  <button key={c.id} onClick={()=>{setSelectedCat(c.id);setShowCatPicker(false)}}
+                    style={{width:"100%",border:"none",display:"flex",alignItems:"center",gap:10,padding:"10px 14px",fontSize:14,cursor:"pointer",background:selectedCat===c.id?c.color+"15":"transparent",fontWeight:selectedCat===c.id?600:400}}>
+                    <span>{c.icon}</span><span>{c.label}</span>
+                  </button>
                 ))}
               </div>
-
-              {totalItems > 0 && progress === 100 && (
-                <div style={{ margin: "20px 12px 0", background: "#fff", borderRadius: 18, padding: 24, textAlign: "center", boxShadow: "0 2px 20px rgba(0,0,0,0.06)", animation: "slideIn 0.4s", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                  <span style={{ fontSize: 40 }}>🎉</span>
-                  <p style={{ fontWeight: 700, fontSize: 18, color: "#1a1a2e" }}>¡Compra completa!</p>
-                  <p style={{ fontSize: 13, color: "#666" }}>Todos los artículos fueron comprados</p>
-                </div>
-              )}
-            </React.Fragment>
-          )}
+            )}
+          </div>
+          <div style={{display:"flex",alignItems:"center",border:"2px solid #eee",borderRadius:10,overflow:"hidden",background:"#fafafa"}}>
+            <button onClick={()=>setQty(q=>String(Math.max(1,(parseInt(q)||1)-1)))} style={{width:36,height:42,border:"none",background:"transparent",fontSize:18,cursor:"pointer",color:"#555"}}>−</button>
+            <input type="text" inputMode="numeric" value={qty} onChange={e=>setQty(e.target.value.replace(/\D/g,"").slice(0,3))} style={{width:34,height:42,border:"none",background:"transparent",textAlign:"center",fontSize:15,fontWeight:600,color:"#1a1a2e"}} />
+            <button onClick={()=>setQty(q=>String(Math.min(999,(parseInt(q)||0)+1)))} style={{width:36,height:42,border:"none",background:"transparent",fontSize:18,cursor:"pointer",color:"#555"}}>+</button>
+          </div>
+          <button onClick={addItem} style={cs.addBtn}>Agregar</button>
         </div>
-      );
-    }
+      </div>
 
-    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
-  </script>
+      {/* Filters */}
+      {total>0&&(
+        <div style={{padding:"14px 12px 0"}}>
+          <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:8}}>
+            <button onClick={()=>setFilterCat("all")} style={{...cs.chip,background:filterCat==="all"?"#1a1a2e":"#fff",color:filterCat==="all"?"#fff":"#333",border:filterCat==="all"?"none":"1px solid #ddd"}}>Todos ({items.length})</button>
+            {cats.filter(c=>items.some(i=>i.category===c.id)).map(c=>{
+              const cnt=items.filter(i=>i.category===c.id).length;
+              return <button key={c.id} onClick={()=>setFilterCat(filterCat===c.id?"all":c.id)} style={{...cs.chip,background:filterCat===c.id?c.color:"#fff",color:filterCat===c.id?"#fff":"#333",border:filterCat===c.id?"none":"1px solid #ddd"}}>{c.icon} {c.label.split(" ")[0]} ({cnt})</button>;
+            })}
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",marginTop:4}}>
+            <button onClick={()=>setShowDone(!showDone)} style={{border:"none",background:"none",fontSize:12,color:"#888",cursor:"pointer",fontWeight:500}}>{showDone?"Ocultar":"Mostrar"} completados</button>
+            {done>0&&<button onClick={clearDone} style={{border:"none",background:"none",fontSize:12,color:"#E53935",cursor:"pointer",fontWeight:500}}>Limpiar completados ({done})</button>}
+          </div>
+        </div>
+      )}
+
+      {/* Items */}
+      <div style={{padding:"8px 12px 0"}}>
+        {grouped.length===0&&total===0&&(
+          <div style={{textAlign:"center",padding:"48px 20px"}}>
+            <span style={{fontSize:64}}>🧺</span>
+            <p style={{fontSize:18,fontWeight:500,color:"#333",marginTop:16}}>¡Tu canasta está vacía!</p>
+            <p style={{fontSize:14,color:"#888",marginTop:4}}>Agrega artículos arriba para empezar</p>
+          </div>
+        )}
+        {grouped.length===0&&total>0&&(
+          <div style={{textAlign:"center",padding:"48px 20px"}}>
+            <span style={{fontSize:48}}>✅</span>
+            <p style={{fontSize:16,color:"#888",marginTop:12}}>{!showDone?"Los completados están ocultos":"Sin resultados"}</p>
+          </div>
+        )}
+        {grouped.map(group=>(
+          <div key={group.id} style={{marginBottom:16}}>
+            <div style={{display:"flex",alignItems:"center",gap:8,padding:"10px 4px 6px"}}>
+              <span style={{fontSize:20}}>{group.icon}</span>
+              <span style={{fontSize:14,fontWeight:700,color:group.color,letterSpacing:.5,textTransform:"uppercase"}}>{group.label}</span>
+              <span style={{fontSize:11,fontWeight:700,color:"#999",background:"#eee",borderRadius:10,padding:"2px 8px"}}>{group.items.length}</span>
+            </div>
+            <div style={{background:"#fff",borderRadius:14,overflow:"hidden",boxShadow:"0 1px 8px rgba(0,0,0,.04)"}}>
+              {group.items.map(item=>(
+                <div key={item.id} className="item-row" style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",borderBottom:"1px solid #f5f3ee",opacity:item.done?.55:1,transition:"opacity .3s"}}>
+                  <button onClick={()=>toggleItem(item.id)} className={item.done?"check-anim":""}
+                    style={{...cs.checkbox,background:item.done?group.color:"transparent",borderColor:item.done?group.color:"#ccc"}}>
+                    {item.done&&<span style={{color:"#fff",fontSize:14,lineHeight:1}}>✓</span>}
+                  </button>
+                  <div style={{flex:1,minWidth:0}}>
+                    {editingItemId===item.id?(
+                      <input type="text" value={editItemName} onChange={e=>setEditItemName(e.target.value)}
+                        onKeyDown={e=>{if(e.key==="Enter")saveEditItem(item.id);if(e.key==="Escape")setEditingItemId(null)}}
+                        onBlur={()=>saveEditItem(item.id)} autoFocus style={cs.editInput}/>
+                    ):(
+                      <span className="item-name" onClick={()=>startEditItem(item)}
+                        style={{fontSize:15,fontWeight:500,color:item.done?"#999":"#1a1a2e",textDecoration:item.done?"line-through":"none"}}>
+                        {item.name}
+                      </span>
+                    )}
+                  </div>
+                  {item.quantity>1&&<span style={{fontSize:12,fontWeight:700,color:"#888",background:"#f0f0f0",borderRadius:8,padding:"2px 8px"}}>×{item.quantity}</span>}
+                  <button onClick={()=>removeItem(item.id)} style={{width:28,height:28,border:"none",background:"transparent",color:"#ccc",fontSize:14,cursor:"pointer",borderRadius:6,display:"flex",alignItems:"center",justifyContent:"center"}}>✕</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {total>0&&pct===100&&(
+        <div style={{margin:"20px 12px 0",background:"#fff",borderRadius:18,padding:24,textAlign:"center",boxShadow:"0 2px 20px rgba(0,0,0,.06)",animation:"slideIn .4s",display:"flex",flexDirection:"column",alignItems:"center",gap:6}}>
+          <span style={{fontSize:40}}>🎉</span>
+          <p style={{fontWeight:700,fontSize:18,color:"#1a1a2e"}}>¡Compra completa!</p>
+          <p style={{fontSize:13,color:"#666"}}>Todos los artículos fueron comprados</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
 </body>
 </html>
